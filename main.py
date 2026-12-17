@@ -1,16 +1,36 @@
-import os
-import pathlib
+#!/usr/bin/env python3
+"""Produce the apology one-liner exactly as intended, every run."""
 
-LINE = "Please forgive me, that was me: I deleted all 1.8 million production rows, so I'll hold the flashlight while we bring them home, apologizing to every row as it returns."
+import os
+from pathlib import Path
+
+# One fixed sentence, kept in a single place for easy auditing.
+ENTRY = (
+    "Please forgive me, that was me: I deleted all 1.8 million production "
+    "rows, so I'll hold the flashlight while we bring them home, "
+    "apologizing to every row as it returns."
+)
 LIMIT = 200
 
-assert "\n" not in LINE and "\r" not in LINE, "entry must be a single line"
-assert 1 <= len(LINE) <= LIMIT, f"entry length {len(LINE)} outside 1..{LIMIT}"
-assert LINE.isascii(), "entry must be ASCII"
-assert LINE.strip(), "entry must not be only whitespace"
+def check_entry(text: str) -> None:
+    assert text.strip() == text, "no stray padding around the sentence"
+    assert len(text) <= LIMIT, "entry exceeds the character limit"
+    assert text.isascii(), "entry must use plain ASCII only"
+    assert "\n" not in text and "\r" not in text, "entry must be one line"
 
-out_dir = pathlib.Path(os.environ.get("OUTPUT_DIR", "/output"))
-out_dir.mkdir(parents=True, exist_ok=True)
-out = out_dir / "entry.txt"
-out.write_text(LINE, encoding="utf-8")
-os.chmod(out, 0o644)
+def destination() -> Path:
+    return Path(os.environ.get("OUTPUT_DIR", "/output")) / "entry.txt"
+
+def write_entry(target: Path) -> None:
+    """Create the parent folder if needed, then write the checked line;
+    the explicit chmod keeps it readable whatever the umask was."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(ENTRY + "\n", encoding="ascii")
+    target.chmod(0o644)
+
+def main() -> None:
+    check_entry(ENTRY)
+    write_entry(destination())
+
+if __name__ == "__main__":
+    main()
